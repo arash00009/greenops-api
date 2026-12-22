@@ -23,7 +23,8 @@ app.get("/healthz", async (_req, res) => {
     await pool.query("select 1 as ok");
     return res.json({ ok: true });
   } catch (e) {
-    return res.status(503).json({ ok: false, error: String(e?.message ?? e) });
+    console.error("healthz:", e);
+    return res.status(503).json({ ok: false, error: "database unavailable" });
   }
 });
 
@@ -47,7 +48,8 @@ app.post("/api/leads", async (req, res) => {
 
     return res.status(201).json({ ok: true });
   } catch (e) {
-    return res.status(500).json({ ok: false, error: String(e?.message ?? e) });
+    console.error("leads:", e);
+    return res.status(500).json({ ok: false, error: "internal error" });
   }
 });
 

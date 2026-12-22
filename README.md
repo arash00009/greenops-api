@@ -1,6 +1,6 @@
 # 🌿 GreenOps API
 
-> A production-ready three-tier application deployed on Kubernetes — featuring a static frontend, a Node.js/Express REST API backend, and a PostgreSQL database with persistent storage.
+> A three-tier learning project on local Kubernetes: a static frontend, a Node.js/Express API and PostgreSQL with persistent storage. The web page is a demo, not a live service.
 
 [![CI](https://github.com/arash00009/greenops-api/actions/workflows/build-and-push-ghcr.yml/badge.svg)](https://github.com/arash00009/greenops-api/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -75,31 +75,28 @@ Ensure the following tools are installed before getting started:
 kind create cluster --name greenops
 ```
 
-### 2. Build Docker images locally
+### 2. Create the database secret
 
-```bash
-docker build -t greenops-backend:local ./backend
-docker build -t greenops-frontend:local ./frontend
-```
-
-### 3. Load images into the kind cluster
-
-```bash
-kind load docker-image greenops-backend:local --name greenops
-kind load docker-image greenops-frontend:local --name greenops
-```
-
-### 4. Deploy all Kubernetes manifests
+The password is not stored in Git:
 
 ```bash
 kubectl apply -f ./k8s/00_namespace.yaml
+kubectl -n greenops create secret generic greenops-postgres-secret \
+  --from-literal=POSTGRES_DB=greenops \
+  --from-literal=POSTGRES_USER=greenops \
+  --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 16)"
+```
+
+### 3. Deploy all Kubernetes manifests
+
+```bash
 kubectl apply -f ./k8s/10_postgres.yaml
 kubectl apply -f ./k8s/20_backend.yaml
 kubectl apply -f ./k8s/30_frontend.yaml
 kubectl apply -f ./k8s/40_frontend_proxy.yaml
 ```
 
-### 5. Access the application
+### 4. Access the application
 
 Forward the frontend service port to your local machine:
 
@@ -123,7 +120,7 @@ GET /healthz
 
 **Response:**
 ```json
-{ "status": "ok" }
+{ "ok": true }
 ```
 
 ---
@@ -179,7 +176,7 @@ The repository includes a GitHub Actions workflow that automatically builds and 
 
 ## GitOps with ArgoCD
 
-For full GitOps automation, the Kubernetes manifests reference GHCR images directly — no local Docker builds required:
+The manifests reference images on GHCR, so Argo CD (or `kubectl`) can deploy them without a local build. This repository does not include an Argo CD Application manifest.
 
 - `ghcr.io/arash00009/greenops-backend:main`
 - `ghcr.io/arash00009/greenops-frontend:main`
@@ -286,8 +283,17 @@ greenops-api/
 │   ├── 40_frontend_proxy.yaml
 │   └── 50_ingress.yaml
 ├── .gitignore
+├── LICENSE
 └── README.md
 ```
+
+---
+
+## Known limitations
+
+- No tests, no rate limiting and no authentication on `POST /api/leads`.
+- The ingress has no TLS.
+- An early version had a demo database password in the manifests. It was removed and must not be reused.
 
 ---
 

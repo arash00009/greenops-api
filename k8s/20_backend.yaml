@@ -5,7 +5,6 @@ metadata:
   namespace: greenops
 data:
   PORT: "8080"
-  DATABASE_URL: "postgres://greenops:greenops@greenops-postgres.greenops.svc.cluster.local:5432/greenops"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -31,6 +30,17 @@ spec:
           envFrom:
             - configMapRef:
                 name: greenops-backend-config
+            - secretRef:
+                name: greenops-postgres-secret
+          env:
+            - name: DATABASE_URL
+              value: "postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@greenops-postgres.greenops.svc.cluster.local:5432/$(POSTGRES_DB)"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           readinessProbe:
             httpGet:
               path: /healthz
